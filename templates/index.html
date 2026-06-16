@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Track the latest Google Cloud BigQuery release notes, filter updates by category (Features, Fixes, Issues, Deprecations), and easily tweet about specific updates.">
+    <title>BigQuery Release Notes Tracker & Social Publisher</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar containing Navigation and Statistics -->
+        <aside class="app-sidebar" id="app-sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <span class="logo-icon"><i class="fa-solid fa-database"></i></span>
+                    <div class="logo-text">
+                        <span class="logo-title">BQ Tracker</span>
+                        <span class="logo-subtitle">Release Intelligence</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stats Dashboard widget -->
+            <section class="stats-panel" aria-labelledby="stats-title">
+                <h2 id="stats-title" class="sidebar-section-title">Insights Overview</h2>
+                <div class="stats-grid">
+                    <div class="stat-card" id="stat-total" title="Total Updates fetched">
+                        <span class="stat-num">0</span>
+                        <span class="stat-label">Total</span>
+                    </div>
+                    <div class="stat-card feature" id="stat-features" title="New Features">
+                        <span class="stat-num">0</span>
+                        <span class="stat-label">Features</span>
+                    </div>
+                    <div class="stat-card fix" id="stat-fixes" title="Fixes implemented">
+                        <span class="stat-num">0</span>
+                        <span class="stat-label">Fixes</span>
+                    </div>
+                    <div class="stat-card issue" id="stat-issues" title="Known Issues or Announcements">
+                        <span class="stat-num">0</span>
+                        <span class="stat-label">Issues</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Filters Section -->
+            <nav class="sidebar-nav" aria-label="Release note categories">
+                <h2 class="sidebar-section-title">Categories</h2>
+                <ul class="filter-list">
+                    <li>
+                        <button id="filter-all" class="filter-btn active" data-type="all">
+                            <span class="filter-icon"><i class="fa-solid fa-border-all"></i></span>
+                            <span class="filter-text">All Updates</span>
+                            <span class="filter-badge" id="badge-all">0</span>
+                        </button>
+                    </li>
+                    <li>
+                        <button id="filter-features" class="filter-btn" data-type="feature">
+                            <span class="filter-icon"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+                            <span class="filter-text">Features</span>
+                            <span class="filter-badge" id="badge-features">0</span>
+                        </button>
+                    </li>
+                    <li>
+                        <button id="filter-fixes" class="filter-btn" data-type="fix">
+                            <span class="filter-icon"><i class="fa-solid fa-wrench"></i></span>
+                            <span class="filter-text">Fixes</span>
+                            <span class="filter-badge" id="badge-fixes">0</span>
+                        </button>
+                    </li>
+                    <li>
+                        <button id="filter-issues" class="filter-btn" data-type="issue">
+                            <span class="filter-icon"><i class="fa-solid fa-triangle-exclamation"></i></span>
+                            <span class="filter-text">Issues</span>
+                            <span class="filter-badge" id="badge-issues">0</span>
+                        </button>
+                    </li>
+                    <li>
+                        <button id="filter-deprecations" class="filter-btn" data-type="deprecation">
+                            <span class="filter-icon"><i class="fa-solid fa-ban"></i></span>
+                            <span class="filter-text">Deprecations</span>
+                            <span class="filter-badge" id="badge-deprecations">0</span>
+                        </button>
+                    </li>
+                </ul>
+            </nav>
+
+            <footer class="sidebar-footer">
+                <p>Status: <span id="connection-status" class="status-online"><i class="fa-solid fa-circle"></i> Live Feed</span></p>
+                <p class="copyright">&copy; 2026 BigQuery Tracker</p>
+            </footer>
+        </aside>
+
+        <!-- Main Workspace Area -->
+        <main class="app-main">
+            <!-- Header section containing App title, Search, and Refresh controls -->
+            <header class="app-header">
+                <div class="header-meta">
+                    <h1>BigQuery Release Notes</h1>
+                    <p class="feed-info">Source: <a href="https://docs.cloud.google.com/feeds/bigquery-release-notes.xml" target="_blank" rel="noopener noreferrer">official feed <i class="fa-solid fa-arrow-up-right-from-square"></i></a></p>
+                </div>
+                
+                <div class="header-actions">
+                    <div class="search-box">
+                        <span class="search-icon"><i class="fa-solid fa-magnifying-glass"></i></span>
+                        <input type="text" id="search-input" placeholder="Search updates..." aria-label="Search updates">
+                        <button id="clear-search-btn" class="clear-search-btn" aria-label="Clear search" style="display: none;">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                    
+                    <button id="refresh-btn" class="btn btn-primary refresh-btn" aria-label="Refresh release notes">
+                        <span class="btn-spinner" id="refresh-spinner" style="display: none;"><i class="fa-solid fa-circle-notch fa-spin"></i></span>
+                        <span class="btn-icon" id="refresh-icon"><i class="fa-solid fa-arrows-rotate"></i></span>
+                        <span class="btn-text">Refresh</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Workspace Content (Split layout: Left list, Right detail view) -->
+            <div class="workspace-content">
+                <!-- Left Column: Chronological list of release entries -->
+                <section class="list-section" aria-label="Release note list">
+                    <div class="list-meta">
+                        <span id="results-count">Showing 0 updates</span>
+                        <span id="last-updated-time" class="last-updated-text">Synced: Never</span>
+                    </div>
+                    <div class="releases-list" id="releases-list">
+                        <!-- Loading skeleton cards -->
+                        <div class="skeleton-card"></div>
+                        <div class="skeleton-card"></div>
+                        <div class="skeleton-card"></div>
+                    </div>
+                </section>
+
+                <!-- Right Column: Detail viewer for selected release note -->
+                <section class="detail-section" id="detail-section" aria-label="Update detail viewer">
+                    <!-- Default State: No selected update -->
+                    <div class="detail-placeholder" id="detail-placeholder">
+                        <div class="placeholder-icon"><i class="fa-solid fa-cube"></i></div>
+                        <h2>Select a Release Update</h2>
+                        <p>Choose an item from the list on the left to read details, view official links, and share it on Twitter/X.</p>
+                    </div>
+
+                    <!-- Populated State: Selected update details -->
+                    <article class="detail-content" id="detail-content" style="display: none;">
+                        <header class="detail-header">
+                            <div class="detail-badges">
+                                <span class="badge" id="detail-type-badge">Feature</span>
+                                <span class="detail-date" id="detail-date-text"><i class="fa-regular fa-calendar-days"></i> June 15, 2026</span>
+                            </div>
+                            <h2 class="detail-title" id="detail-title-text">Release Update</h2>
+                        </header>
+                        
+                        <div class="detail-body" id="detail-body-text">
+                            <!-- Injected HTML content goes here -->
+                        </div>
+
+                        <footer class="detail-actions">
+                            <a id="detail-doc-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">
+                                <i class="fa-solid fa-arrow-up-right-from-square"></i> Open Google Docs
+                            </a>
+                            <button id="tweet-btn" class="btn btn-tweet">
+                                <i class="fa-brands fa-x-twitter"></i> Tweet Update
+                            </button>
+                        </footer>
+                    </article>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Twitter Custom Share Modal -->
+    <div class="modal-backdrop" id="tweet-modal" style="display: none;">
+        <div class="modal-card">
+            <header class="modal-header">
+                <h2><i class="fa-brands fa-x-twitter"></i> Share Update on Twitter / X</h2>
+                <button class="modal-close-btn" id="modal-close-btn" aria-label="Close modal"><i class="fa-solid fa-xmark"></i></button>
+            </header>
+            <div class="modal-body">
+                <p class="modal-hint">Review and customize your tweet content below. Keep it under 280 characters.</p>
+                
+                <!-- Tweet Preview Card -->
+                <div class="tweet-preview-container">
+                    <div class="tweet-user">
+                        <img src="https://abs.twimg.com/sticky/default_profile_images/default_profile_normal.png" alt="Twitter User Profile Pic" class="user-avatar">
+                        <div class="user-meta">
+                            <span class="user-name">You</span>
+                            <span class="user-handle">@username</span>
+                        </div>
+                    </div>
+                    
+                    <textarea id="tweet-textarea" class="tweet-textarea" rows="6" maxlength="500" aria-label="Tweet text editor"></textarea>
+                    
+                    <div class="tweet-meta-info">
+                        <span class="char-counter" id="char-counter">0 / 280</span>
+                    </div>
+                </div>
+
+                <div class="modal-alert" id="tweet-length-warning" style="display: none;">
+                    <i class="fa-solid fa-triangle-exclamation"></i> Warning: Your tweet exceeds the standard 280-character limit.
+                </div>
+            </div>
+            <footer class="modal-footer">
+                <button class="btn btn-secondary" id="modal-cancel-btn">Cancel</button>
+                <button class="btn btn-copy" id="modal-copy-btn"><i class="fa-regular fa-copy"></i> Copy to Clipboard</button>
+                <button class="btn btn-tweet" id="modal-post-btn"><i class="fa-brands fa-x-twitter"></i> Post to X</button>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="toast" role="alert" aria-live="assertive" style="display: none;">
+        <span class="toast-icon"><i class="fa-solid fa-check-circle"></i></span>
+        <span class="toast-message" id="toast-message">Success!</span>
+    </div>
+
+    <!-- Javascript -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
